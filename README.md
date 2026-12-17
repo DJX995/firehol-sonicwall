@@ -6,7 +6,7 @@ Automated IPv4 CIDR feed for **SonicOS Enhanced 6.5**, with a **225-entry produc
 
 - [Production IPv4 feed](https://raw.githubusercontent.com/DJX995/firehol-sonicwall/main/firehol_level1_sonicwall.txt): one IPv4 CIDR per line, no comments.
 - [Production statistics](https://github.com/DJX995/firehol-sonicwall/blob/main/feed_stats.json): network and address-space counts.
-- [Coverage comparison](https://github.com/DJX995/firehol-sonicwall/blob/main/coverage_comparison.json): **simulation only**. Does not change the live 200-entry feed.
+- [Coverage comparison](https://github.com/DJX995/firehol-sonicwall/blob/main/coverage_comparison.json): **simulation only**. Does not change the live 225-entry feed.
 
 ## Sources and selection
 
