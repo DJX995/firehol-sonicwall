@@ -2,7 +2,7 @@
   "policy": "FireHOL Level 1 intersection with Spamhaus DROP; not independent corroboration",
   "selection": "largest disjoint exact CIDRs, no expansion",
   "firehol_networks": 4604,
-  "spamhaus_networks": 1625,
+  "spamhaus_networks": 1627,
   "corroborated_networks": 1617,
   "published_networks": 225,
   "max_entries": 225,
