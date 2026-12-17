@@ -1,6 +1,6 @@
 # FireHOL + Spamhaus threat feed for SonicWall NSA 3600
 
-Automated IPv4 CIDR feed for **SonicOS Enhanced 6.5.5.2-28n**, with a **200-entry production limit** and **read-only capacity comparisons** at 200, 225, 240 and 250 entries. GitHub Actions updates every six hours.
+Automated IPv4 CIDR feed for **SonicOS Enhanced 6.5.5.2-28n**, with a **225-entry production limit** and **read-only capacity comparisons** at 200, 225, 240 and 250 entries. GitHub Actions updates every six hours.
 
 ## Published files
 
