@@ -23,21 +23,15 @@ jobs:
           AUTH_HEADER=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" fetch --depth=1 origin refs/heads/main
           git checkout -B main FETCH_HEAD
-          git rev-parse --show-object-format
+          test "$(git rev-parse --show-object-format)" = sha256
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Build and validate
-        run: |
-          python -B build_feed.py --max-v4 200
-          python - <<'PY'
-          import ipaddress
-          from pathlib import Path
-          lines=Path('firehol_level1_sonicwall.txt').read_text().splitlines()
-          assert 1<=len(lines)<=200
-          assert all(ipaddress.ip_network(s,strict=True).version==4 for s in lines)
-          PY
+      - name: Run tests
+        run: python -B -m unittest discover -s tests -v
+      - name: Build feed
+        run: python -B build_feed.py --max-v4 200
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
