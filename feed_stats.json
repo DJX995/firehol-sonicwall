@@ -1,12 +1,16 @@
 {
-  "selection_policy": "FireHOL Level 1 intersection with Spamhaus DROP IPv4",
+  "policy": "FireHOL Level 1 intersection with Spamhaus DROP; not independent corroboration",
+  "selection": "largest disjoint exact CIDRs, no expansion",
   "firehol_networks": 4604,
-  "spamhaus_ipv4_networks": 1624,
-  "corroborated_ipv4_networks": 1617,
-  "published_ipv4_networks": 200,
-  "ipv4_maximum": 200,
+  "spamhaus_networks": 1624,
+  "corroborated_networks": 1617,
+  "published_networks": 200,
+  "max_entries": 200,
   "firehol_unique_addresses": 18536769,
   "corroborated_unique_addresses": 15117824,
   "published_unique_addresses": 13402112,
+  "corroborated_coverage_percent": 88.6511,
+  "firehol_coverage_percent": 72.3002,
+  "omitted_corrob_networks": 1417,
   "ipv6_enabled": false
 }
