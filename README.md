@@ -1,61 +1,36 @@
-# SonicWall NSA 3600: conservative IPv4 threat feed
+# FireHOL + Spamhaus threat feed for SonicWall NSA 3600
 
-Automated public IPv4 CIDR blocklist for **SonicOS Enhanced 6.5.5.2-28n**, hosted in GitHub and refreshed with GitHub Actions. No SonicWall security subscriptions required.
+Automated IPv4 CIDR feed for **SonicOS Enhanced 6.5.5.2-28n**, with a **200-entry production limit** and **read-only capacity comparisons** at 200, 225, 240 and 250 entries. GitHub Actions updates every six hours.
 
-## Live feed
+## Published files
 
-[Plain-text IPv4 feed](https://raw.githubusercontent.com/DJX995/firehol-sonicwall/main/firehol_level1_sonicwall.txt)
+- [Production IPv4 feed](https://raw.githubusercontent.com/DJX995/firehol-sonicwall/main/firehol_level1_sonicwall.txt): one IPv4 CIDR per line, no comments.
+- [Production statistics](https://github.com/DJX995/firehol-sonicwall/blob/main/feed_stats.json): network and address-space counts.
+- [Coverage comparison](https://github.com/DJX995/firehol-sonicwall/blob/main/coverage_comparison.json): **simulation only**. Does not change the live 200-entry feed.
 
-[Coverage statistics](https://github.com/DJX995/firehol-sonicwall/blob/main/feed_stats.json)
-
-Each line is an IPv4 CIDR with **no comments or headers**, suitable for an IPv4 Dynamic External Address Group. IPv6 is **not** supported by the NSA 3600's Dynamic External Objects in this deployment and is not generated here.
-
-## Sources and confidence
+## Sources and selection
 
 - [FireHOL Level 1](https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset)
 - [Spamhaus DROP IPv4](https://www.spamhaus.org/drop/drop_v4.json)
 
-The feed contains **only the intersection** of those two sources, after removing excluded ranges. **Important:** FireHOL Level 1 incorporates Spamhaus DROP, so overlap is **not independent verification**. The conservative selection emphasizes Spamhaus DROP-listed infrastructure, not all FireHOL threats. It is not a guarantee of malicious activity at every IP.
+The feed selects the address-space intersection after removing private and common special-use networks. FireHOL already includes Spamhaus DROP, so this is **not independent corroboration**. Exact, disjoint CIDRs are ranked by size; no speculative aggregation or expansion is performed. Larger networks improve address-space coverage, not necessarily attack prevention. False positives remain possible.
 
-## Optimization and limitations
+## Device capacity
 
-1. Validate source formats; Spamhaus is newline-delimited JSON (NDJSON).
-2. Remove RFC1918, CGNAT, loopback, link-local, documentation, benchmarking, multicast, and reserved IPv4 ranges.
-3. Subtract exclusions from partially overlapping CIDRs.
-4. Collapse duplicate, contained, and adjacent CIDRs **only when every address in the merged range was already listed**.
-5. Intersect the two feeds, then choose the largest disjoint exact CIDRs up to `--max-v4 200`.
-6. Publish `firehol_level1_sonicwall.txt` and `feed_stats.json` only after source validation succeeds.
+Reported **Max Address Objects Base: 1024**. The theoretical dynamic IP object ceiling is **256** (25% of base), subject to other objects and free capacity. Production stays at **200**. A simulated 225/240/250 is **not approval** to deploy those counts.
 
-**Coverage** is measured as the number of source-listed IPv4 addresses included. This is not a risk score or the percentage of attacks blocked. Larger CIDRs can dominate the metric. No speculative `/24` broadening or other false-positive-increasing expansion is performed.
+## Setup
 
-The NSA 3600 reports **Max Address Objects Base = 1024**; SonicWall's documented IP dynamic-object ceiling is **25% = 256**, subject to other objects and available capacity. We use **200** as a conservative starting budget. **Do not raise this number until you verify actual imported object counts and free capacity.** Multiple dynamic groups do not bypass the device-wide limit.
+Replace `build_feed.py`, `README.md`, `.github/workflows/update.yml` and `tests/test_feed.py` together, preserving their paths. Commit to `main`, then run **Actions > Update FireHOL SonicWall feed > Run workflow**. The workflow initializes a SHA-256 Git repository explicitly and publishes only after successful processing and tests.
 
-## Install or update
+Verify the SonicWall Dynamic External Address Group is green, **IP/Subnet Count = 200**, and **File Format Failure = None**. Your existing IPv4 deny ACLs and raw feed URL stay unchanged. Review ACL hits and rule priority separately.
 
-For an existing repository, replace `build_feed.py`, `README.md`, `.github/workflows/update.yml`, and add `tests/test_feed.py`. Keep the SHA-256-aware checkout in the workflow. Commit to `main`.
+## Interpreting comparison results
 
-1. In GitHub, open **Actions > Update FireHOL SonicWall feed > Run workflow**.
-2. Confirm a green result and review `feed_stats.json`.
-3. Verify the raw text feed contains no comments and at most 200 entries.
-4. On SonicWall, verify the IPv4 Dynamic External Object status remains green and the imported object count matches the file.
-5. Keep your existing IPv4 deny ACLs; test rule ordering, log hits and false positives.
+`coverage_comparison.json` reports unique listed addresses, additional addresses versus the 200-entry production selection, corroborated coverage percentage, and theoretical remaining dynamic-object headroom. These are *address-space* metrics, not attack-block rates or proof that every IP is malicious.
 
-GitHub Actions runs at minute 17 every six hours, though scheduled runs can be delayed. Failed downloads, malformed feeds, and unexpectedly small source lists stop publication; the previous committed feed remains available. A green download indicator alone does not prove an ACL is matching traffic.
-
-## Testing and manual generation
-
-```bash
-python -B -m unittest discover -s tests -v
-python -B build_feed.py --max-v4 200
-```
-
-No third-party Python packages are required. The GitHub Actions job uses `GITHUB_TOKEN` with `contents: write` and initializes Git with `--object-format=sha256` for this SHA-256 repository. Never publish tokens or firewall management credentials.
+If a download or parser validation fails, GitHub Actions does not commit a new feed. The previously committed feed remains available. Check source freshness and errors if updates repeatedly fail.
 
 ## IPv6
 
-**Out of scope for this repository upgrade.** IPv6 is heavily used in this environment, but SonicOS 6.5.5.2-28n on this NSA 3600 does not offer IPv6 Dynamic External Objects. IPv6 reputation blocking requires a separate, locally managed IPv6 address-object/group sync, potentially via the SonicOS API from an internal Windows server. Do not expose firewall management to the public internet for GitHub Actions.
-
-## References
-
-- [SonicWall Dynamic External Objects](https://www.sonicwall.com/support/knowledge-base/what-are-dynamic-external-objects-groups-and-how-can-we-configure-it/kA1VN0000000KZr0AM)
-- [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
+IPv6 remains out of scope. The NSA 3600 does not offer IPv6 Dynamic External Objects in this deployment. A separate internal Windows Server/SonicOS API synchronization process would be required; do not expose management access publicly.

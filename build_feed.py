@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative, losslessly optimized IPv4 feed for SonicOS 6.5.
-
-FireHOL Level 1 AND Spamhaus DROP intersection. IPv6 intentionally out of scope.
-"""
+"""SonicWall IPv4 verified-subset feed and non-production coverage comparisons."""
 import argparse
 import ipaddress as ip
 import json
@@ -19,68 +16,69 @@ EXCLUDED = [ip.ip_network(s) for s in (
     '192.0.2.0/24', '192.168.0.0/16', '198.18.0.0/15',
     '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4'
 )]
+COMPARISON_LIMITS = (200, 225, 240, 250)
 
 def download(url):
-    request = Request(url, headers={'User-Agent': 'SonicWall-Verified-Feed/4.0'})
-    with urlopen(request, timeout=45) as response:
+    req = Request(url, headers={'User-Agent': 'SonicWall-Verified-Feed/4.1'})
+    with urlopen(req, timeout=45) as response:
         data = response.read(12_000_001)
     if not data or len(data) > 12_000_000:
-        raise ValueError('Source empty or too large: ' + url)
+        raise ValueError('Empty or oversized source: ' + url)
     return data.decode('utf-8-sig')
 
 def parse_firehol(text):
-    result = []
+    out = []
     for number, raw in enumerate(text.splitlines(), 1):
-        value = raw.split('#', 1)[0].strip()
-        if value:
+        line = raw.split('#', 1)[0].strip()
+        if line:
             try:
-                net = ip.ip_network(value, strict=True)
+                net = ip.ip_network(line, strict=True)
             except ValueError as error:
-                raise ValueError('Invalid FireHOL CIDR at line {}'.format(number)) from error
+                raise ValueError('Invalid FireHOL line {}'.format(number)) from error
             if net.version == 4:
-                result.append(net)
-    if not result:
-        raise ValueError('No FireHOL IPv4 entries')
-    return result
+                out.append(net)
+    if not out:
+        raise ValueError('FireHOL returned no IPv4 entries')
+    return out
 
 def parse_spamhaus(text):
-    result = []
+    out = []
     for number, raw in enumerate(text.splitlines(), 1):
-        value = raw.strip()
-        if not value:
+        line = raw.strip()
+        if not line:
             continue
         try:
-            row = json.loads(value)
+            record = json.loads(line)
         except json.JSONDecodeError as error:
-            raise ValueError('Malformed Spamhaus NDJSON line {}'.format(number)) from error
-        if not isinstance(row, dict):
-            raise ValueError('Unexpected Spamhaus row {}'.format(number))
-        if row.get('type') == 'metadata':
+            raise ValueError('Invalid Spamhaus NDJSON line {}'.format(number)) from error
+        if not isinstance(record, dict):
+            raise ValueError('Invalid Spamhaus record {}'.format(number))
+        if record.get('type') == 'metadata':
             continue
-        if not isinstance(row.get('cidr'), str):
-            raise ValueError('Missing Spamhaus CIDR line {}'.format(number))
+        if not isinstance(record.get('cidr'), str):
+            raise ValueError('Missing CIDR at Spamhaus line {}'.format(number))
         try:
-            net = ip.ip_network(row['cidr'], strict=True)
+            net = ip.ip_network(record['cidr'], strict=True)
         except ValueError as error:
             raise ValueError('Invalid Spamhaus CIDR line {}'.format(number)) from error
         if net.version != 4:
             raise ValueError('Unexpected IPv6 in DROPv4')
-        result.append(net)
-    if not result:
-        raise ValueError('No Spamhaus IPv4 entries')
-    return result
+        out.append(net)
+    if not out:
+        raise ValueError('Spamhaus returned no IPv4 entries')
+    return out
 
 def sanitize(networks):
     result = []
-    for network in networks:
-        parts = [network]
+    for net in networks:
+        parts = [net]
         for excluded in EXCLUDED:
             new = []
             for part in parts:
                 if not part.overlaps(excluded):
                     new.append(part)
                 elif part.subnet_of(excluded):
-                    pass
+                    continue
                 elif excluded.subnet_of(part):
                     new.extend(part.address_exclude(excluded))
             parts = new
@@ -88,7 +86,6 @@ def sanitize(networks):
     return list(ip.collapse_addresses(result))
 
 def intersect(a, b):
-    # Both lists are collapsed; intersection never expands either source.
     a = sorted(a, key=lambda n: int(n.network_address))
     b = sorted(b, key=lambda n: int(n.network_address))
     out = []
@@ -103,70 +100,93 @@ def intersect(a, b):
             j += 1
     return list(ip.collapse_addresses(out))
 
-def address_count(networks):
+def count_addresses(networks):
     return sum(n.num_addresses for n in networks)
 
-def select(networks, maximum):
-    # With disjoint CIDRs and an object-count constraint, largest-first maximizes
-    # exact listed IP-space coverage; it is NOT a risk/severity ranking.
-    return sorted(networks, key=lambda n: (-n.num_addresses, int(n.network_address)))[:maximum]
+def ranked(networks):
+    return sorted(networks, key=lambda n: (-n.num_addresses, int(n.network_address)))
 
-def text(networks):
-    ordered = sorted(networks, key=lambda n: (int(n.network_address), n.prefixlen))
-    return chr(10).join(str(n) for n in ordered) + chr(10)
+def comparison_report(ranked_networks, corroborated_addresses, production_limit):
+    limits = sorted(set(COMPARISON_LIMITS + (production_limit,)))
+    baseline = count_addresses(ranked_networks[:production_limit])
+    rows = []
+    for limit in limits:
+        subset = ranked_networks[:limit]
+        covered = count_addresses(subset)
+        rows.append({
+            'requested_limit': limit,
+            'networks_available': len(ranked_networks),
+            'networks_selected': len(subset),
+            'unique_ipv4_addresses': covered,
+            'additional_addresses_vs_production': covered - baseline,
+            'corroborated_coverage_percent': round(100 * covered / corroborated_addresses, 4),
+            'theoretical_deao_headroom_from_256': 256 - len(subset),
+            'production': limit == production_limit
+        })
+    return {
+        'note': 'Simulation only. No additional networks are published to the SonicWall.',
+        'selection': 'largest disjoint exact CIDRs, no address expansion',
+        'production_limit': production_limit,
+        'corroborated_unique_ipv4_addresses': corroborated_addresses,
+        'comparison': rows,
+        'capacity_warning': '256 is a theoretical DEAO ceiling, not confirmed free capacity.'
+    }
 
-def write_atomic(filename, content):
-    tmp = None
+def write_atomic(path, content):
+    temp = None
     try:
-        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir='.', delete=False) as f:
-            tmp = f.name
-            f.write(content)
-        os.replace(tmp, filename)
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir='.', delete=False) as file:
+            temp = file.name
+            file.write(content)
+        os.replace(temp, path)
     finally:
-        if tmp and os.path.exists(tmp):
-            os.unlink(tmp)
+        if temp and os.path.exists(temp):
+            os.unlink(temp)
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--max-v4', type=int, default=200)
     args = parser.parse_args()
     if not 1 <= args.max_v4 <= 256:
-        parser.error('IPv4 limit must be 1..256; confirm firewall headroom before increasing')
+        parser.error('--max-v4 must be between 1 and 256')
     firehol = sanitize(parse_firehol(download(FIREHOL)))
     drop = sanitize(parse_spamhaus(download(DROP4)))
     confirmed = intersect(firehol, drop)
-    chosen = select(confirmed, args.max_v4)
-    if not chosen:
-        raise ValueError('No confirmed networks; existing feed retained')
-    for n in chosen:
-        if any(n.overlaps(x) for x in EXCLUDED):
-            raise ValueError('Excluded address leaked into output')
-        if not any(n.subnet_of(x) for x in confirmed):
-            raise ValueError('Selected network not in confirmed set')
-    confirmed_ips = address_count(confirmed)
-    chosen_ips = address_count(chosen)
+    if min(len(firehol), len(drop), len(confirmed)) < 100:
+        raise ValueError('Unexpectedly small source; existing published feed retained')
+    ordered = ranked(confirmed)
+    selected = ordered[:args.max_v4]
+    if not selected:
+        raise ValueError('No eligible IPv4 entries')
+    for net in selected:
+        if any(net.overlaps(excluded) for excluded in EXCLUDED):
+            raise ValueError('Excluded network in output')
+    covered = count_addresses(selected)
+    corroborated_addresses = count_addresses(confirmed)
     stats = {
         'policy': 'FireHOL Level 1 intersection with Spamhaus DROP; not independent corroboration',
         'selection': 'largest disjoint exact CIDRs, no expansion',
         'firehol_networks': len(firehol),
         'spamhaus_networks': len(drop),
         'corroborated_networks': len(confirmed),
-        'published_networks': len(chosen),
+        'published_networks': len(selected),
         'max_entries': args.max_v4,
-        'firehol_unique_addresses': address_count(firehol),
-        'corroborated_unique_addresses': confirmed_ips,
-        'published_unique_addresses': chosen_ips,
-        'corroborated_coverage_percent': round(100 * chosen_ips / confirmed_ips, 4),
-        'firehol_coverage_percent': round(100 * chosen_ips / address_count(firehol), 4),
-        'omitted_corrob_networks': len(confirmed) - len(chosen),
+        'firehol_unique_addresses': count_addresses(firehol),
+        'corroborated_unique_addresses': corroborated_addresses,
+        'published_unique_addresses': covered,
+        'corroborated_coverage_percent': round(100 * covered / corroborated_addresses, 4),
+        'firehol_coverage_percent': round(100 * covered / count_addresses(firehol), 4),
+        'omitted_corrob_networks': len(confirmed) - len(selected),
         'ipv6_enabled': False
     }
-    # Fail before publishing if source unexpectedly shrinks; keep previous feed.
-    if len(firehol) < 100 or len(drop) < 100 or len(confirmed) < 100:
-        raise ValueError('Unexpectedly small source; refusing to replace feed')
-    write_atomic('firehol_level1_sonicwall.txt', text(chosen))
+    output = sorted(selected, key=lambda n: (int(n.network_address), n.prefixlen))
+    report = comparison_report(ordered, corroborated_addresses, args.max_v4)
+    # All sources and calculations validated before any output is replaced.
+    write_atomic('firehol_level1_sonicwall.txt', chr(10).join(map(str, output)) + chr(10))
     write_atomic('feed_stats.json', json.dumps(stats, indent=2) + chr(10))
+    write_atomic('coverage_comparison.json', json.dumps(report, indent=2) + chr(10))
     print(json.dumps(stats, indent=2))
+    print('Coverage comparison written (simulation only).')
 
 if __name__ == '__main__':
     main()
