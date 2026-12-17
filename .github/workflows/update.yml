@@ -31,7 +31,7 @@ jobs:
       - name: Run tests
         run: python -B -m unittest discover -s tests -v
       - name: Build production feed and comparison report
-        run: python -B build_feed.py --max-v4 200
+        run: python -B build_feed.py --max-v4 225
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
