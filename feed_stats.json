@@ -1,7 +1,12 @@
 {
-  "source_ipv4_entries": 4610,
-  "eligible_entries": 4598,
-  "published_entries": 200,
-  "max_entries": 200,
-  "truncated": true
+  "selection_policy": "FireHOL Level 1 intersection with Spamhaus DROP IPv4",
+  "firehol_networks": 4604,
+  "spamhaus_ipv4_networks": 1624,
+  "corroborated_ipv4_networks": 1617,
+  "published_ipv4_networks": 200,
+  "ipv4_maximum": 200,
+  "firehol_unique_addresses": 18536769,
+  "corroborated_unique_addresses": 15117824,
+  "published_unique_addresses": 13402112,
+  "ipv6_enabled": false
 }
