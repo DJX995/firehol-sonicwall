@@ -17,13 +17,13 @@ The feed selects the address-space intersection after removing private and commo
 
 ## Device capacity
 
-Reported **Max Address Objects Base: 1024**. The theoretical dynamic IP object ceiling is **256** (25% of base), subject to other objects and free capacity. Production stays at **200**. A simulated 225/240/250 is **not approval** to deploy those counts.
+Reported **Max Address Objects Base: 1024**. The theoretical dynamic IP object ceiling is **256** (25% of base), subject to other objects and free capacity. Production stays at **225**. A simulated 225/240/250 is **not approval** to deploy those counts.
 
 ## Setup
 
 Replace `build_feed.py`, `README.md`, `.github/workflows/update.yml` and `tests/test_feed.py` together, preserving their paths. Commit to `main`, then run **Actions > Update FireHOL SonicWall feed > Run workflow**. The workflow initializes a SHA-256 Git repository explicitly and publishes only after successful processing and tests.
 
-Verify the SonicWall Dynamic External Address Group is green, **IP/Subnet Count = 200**, and **File Format Failure = None**. Your existing IPv4 deny ACLs and raw feed URL stay unchanged. Review ACL hits and rule priority separately.
+Verify the SonicWall Dynamic External Address Group is green, **IP/Subnet Count = 225**, and **File Format Failure = None**. Your existing IPv4 deny ACLs and raw feed URL stay unchanged. Review ACL hits and rule priority separately.
 
 ## Interpreting comparison results
 
