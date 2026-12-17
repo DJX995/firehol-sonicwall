@@ -1,0 +1,49 @@
+{
+  "note": "Simulation only. No additional networks are published to the SonicWall.",
+  "selection": "largest disjoint exact CIDRs, no address expansion",
+  "production_limit": 200,
+  "corroborated_unique_ipv4_addresses": 15117824,
+  "comparison": [
+    {
+      "requested_limit": 200,
+      "networks_available": 1617,
+      "networks_selected": 200,
+      "unique_ipv4_addresses": 13402112,
+      "additional_addresses_vs_production": 0,
+      "corroborated_coverage_percent": 88.6511,
+      "theoretical_deao_headroom_from_256": 56,
+      "production": true
+    },
+    {
+      "requested_limit": 225,
+      "networks_available": 1617,
+      "networks_selected": 225,
+      "unique_ipv4_addresses": 13606912,
+      "additional_addresses_vs_production": 204800,
+      "corroborated_coverage_percent": 90.0058,
+      "theoretical_deao_headroom_from_256": 31,
+      "production": false
+    },
+    {
+      "requested_limit": 240,
+      "networks_available": 1617,
+      "networks_selected": 240,
+      "unique_ipv4_addresses": 13729792,
+      "additional_addresses_vs_production": 327680,
+      "corroborated_coverage_percent": 90.8186,
+      "theoretical_deao_headroom_from_256": 16,
+      "production": false
+    },
+    {
+      "requested_limit": 250,
+      "networks_available": 1617,
+      "networks_selected": 250,
+      "unique_ipv4_addresses": 13811712,
+      "additional_addresses_vs_production": 409600,
+      "corroborated_coverage_percent": 91.3604,
+      "theoretical_deao_headroom_from_256": 6,
+      "production": false
+    }
+  ],
+  "capacity_warning": "256 is a theoretical DEAO ceiling, not confirmed free capacity."
+}
