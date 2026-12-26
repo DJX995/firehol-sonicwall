@@ -27,7 +27,7 @@ Verify the SonicWall Dynamic External Address Group is green, **IP/Subnet Count 
 
 ## Interpreting comparison results
 
-`coverage_comparison.json` reports unique listed addresses, additional addresses versus the 200-entry production selection, corroborated coverage percentage, and theoretical remaining dynamic-object headroom. These are *address-space* metrics, not attack-block rates or proof that every IP is malicious.
+`coverage_comparison.json` reports unique listed addresses, additional addresses versus the 225-entry production selection, corroborated coverage percentage, and theoretical remaining dynamic-object headroom. These are *address-space* metrics, not attack-block rates or proof that every IP is malicious.
 
 If a download or parser validation fails, GitHub Actions does not commit a new feed. The previously committed feed remains available. Check source freshness and errors if updates repeatedly fail.
 
